@@ -22,6 +22,11 @@ on:
         type: string
         required: false
         default: security/denylist.txt
+      history:
+        description: Also scan every blob reachable from all refs (needs full history)
+        type: boolean
+        required: false
+        default: false
     secrets:
       denylist-token:
         description: Token with read access to denylist-repo (private)
@@ -39,6 +44,9 @@ jobs:
     steps:
       - name: Check out the calling repository
         uses: actions/checkout@v6
+        with:
+          # A history scan needs every commit; the ordinary gate only needs HEAD.
+          fetch-depth: ${{ inputs.history && 0 || 1 }}
 
       - name: Check out the pinned gate
         uses: actions/checkout@v6
@@ -77,3 +85,9 @@ jobs:
         env:
           SURE_SCAN_ROOT: ${{ github.workspace }}
         run: node .sure-ci-gate/scripts/security-check.mjs
+
+      - name: Scan reachable history
+        if: inputs.history
+        env:
+          SURE_SCAN_ROOT: ${{ github.workspace }}
+        run: node .sure-ci-gate/scripts/history-check.mjs
