@@ -54,3 +54,26 @@ script scans the repo it lives in.
 ## License
 
 SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial — Project lextelligent.
+
+## History scan
+
+The ordinary gate reads the index, so a leak fixed in a later commit stays
+reachable in history and in pull-request refs. Set `history: true` to scan every
+blob reachable from all refs as well:
+
+```yaml
+jobs:
+  gate:
+    uses: ShingWong/sure-ci-gate/.github/workflows/security-gate.yml@<PINNED_SHA>
+    with:
+      gate-ref: <PINNED_SHA>
+      history: true
+```
+
+The reusable workflow then checks out full history (`fetch-depth: 0`) and runs
+`scripts/history-check.mjs`. It scans content with the same patterns, denylist
+and `.security-gate.json` allow-list, prints every author/committer identity,
+and fails on a historical finding or an identity that matches the denylist.
+
+Rewriting `HEAD` is not a fix: this mode is how a repository proves the leak is
+no longer reachable before it is made public.
